@@ -1,0 +1,29 @@
+# Deploy the booking app from this coursework repository.
+services:
+  - type: web
+    name: aura-villa
+    runtime: python
+    rootDir: AuraVilla
+    branch: main
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python init_db.py --sample && gunicorn app:app
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aura-villa-hotel
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+
+databases:
+  - name: aura-villa-hotel
+    plan: free
+    region: singapore
+    databaseName: hotel
+    user: hotel
+    ipAllowList: []

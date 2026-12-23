@@ -2,7 +2,7 @@
 
 Web App Design 5 的 Flask + PostgreSQL 訂房實作。首頁可預訂客房、查看住宿日期、依住房狀態篩選紀錄，並於送出時再次確認空房。
 
-**本機示範版。** 所有範例姓名與電話均為虛構。專案附有 Render 部署設定，目前尚未部署。
+本專案供課堂示範使用。所有範例姓名與電話均為虛構，請勿輸入真實個資。
 
 [桌面首頁](docs/desktop.png) · [手機畫面](docs/mobile.png) · [新增訂單後](docs/booking.png)
 
@@ -94,22 +94,23 @@ LIMIT 10;
 
 測試涵蓋初始化、寫入與重新整理、重疊與銜接日期、輸入驗證與 CSRF、同房並發預訂、課堂多房訂單、姓名遮蔽與 HTML 跳脫、狀態篩選。
 
-## 日後部署說明
+## 部署到 Render
 
-這一節供日後需要時使用。本機專案沒有建立線上服務，也不包含線上部署證明。
+從 `elva-le/webclass` 部署時，請使用儲存庫根目錄的 [render.yaml](../render.yaml)。它指定網站的 Root Directory 為 `AuraVilla`，只執行訂房專案。若單獨取出 `AuraVilla` 作為另一個儲存庫的根目錄，才使用資料夾內的 `render.yaml`。
 
 | Render 手動建立 Web Service | 設定 |
 | --- | --- |
 | 平台 | Render Python 3 Web Service 與同區的 Render Postgres |
 | 分支與地區 | main、Singapore |
+| Root Directory | `AuraVilla` |
 | Build Command | `pip install -r requirements.txt` |
-| Start Command | `gunicorn app:app` |
-| 環境變數 | `DATABASE_URL`、`SECRET_KEY` |
+| Start Command | `python init_db.py --sample && gunicorn app:app` |
+| 環境變數 | `DATABASE_URL`、`SECRET_KEY`、`PYTHON_VERSION` |
 | 健康檢查 | `/health` |
 
-- **手動部署**時，在 Render 的環境設定中使用資料庫的 Internal Database URL 和獨立產生的密鑰。若是新的空白資料庫，先從本機以 External Database URL 設定私有 `.env`，執行 `python init_db.py --sample` 建表和載入範例，再啟動服務。若改用 pgAdmin，請使用外部主機全名、Render 提供的連線參數和 SSL require。
+- **手動部署**時，在 Render 的環境設定中使用資料庫的 Internal Database URL 和獨立產生的密鑰。請指定專案專用的資料庫，啟動命令會建立所需資料表。若改用 pgAdmin，請使用外部主機全名、Render 提供的連線參數和 SSL require。
 - **Blueprint** 可讀取專案的 `render.yaml`。設定檔指定免費規格，啟動命令會先執行 `python init_db.py --sample`，再執行 `gunicorn app:app`。只有空的訂單表會加入示範訂單。預設停用資料庫外部連線，日後如需從 pgAdmin 連線，先在資料庫網路設定允許自己目前的公用 IP。建立前請核對平台當下方案與費用。
-- **Docker 選作**可用 `docker build -t aura-villa .` 建置。使用容器可連線的專用測試資料庫，再執行 `docker run --rm -p 127.0.0.1:8000:8000 --env-file .env aura-villa`。容器會在指定的資料庫初始化三張表與空表範例。本次沒有執行 Docker 或雲端部署。
+- **Docker 選作**可在 `AuraVilla` 目錄內用 `docker build -t aura-villa .` 建置。使用容器可連線的專用測試資料庫，再執行 `docker run --rm -p 127.0.0.1:8000:8000 --env-file .env aura-villa`。容器會在指定的資料庫初始化三張表與空表範例。
 - 若日後需提交完整的線上部署作業，另附 GitHub 專案網址、Render 公開網址、Render 顯示 Live 的截圖，以及 pgAdmin 連上 Render 後的查詢畫面。截圖請遮住密碼、連線字串與個資。`docs/` 中的是實際本機畫面。
 
 設定參考 [Render 部署 Flask](https://render.com/docs/deploy-flask)、[Blueprint 設定格式](https://render.com/docs/blueprint-spec)、[PostgreSQL 連線方式](https://render.com/docs/postgresql-creating-connecting)。
