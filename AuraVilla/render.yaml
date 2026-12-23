@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: aura-villa
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python init_db.py --sample && gunicorn app:app
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aura-villa-hotel
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+
+databases:
+  - name: aura-villa-hotel
+    plan: free
+    region: singapore
+    databaseName: hotel
+    user: hotel
+    ipAllowList: []

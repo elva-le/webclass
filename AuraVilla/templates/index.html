@@ -1,0 +1,128 @@
+{% macro icon(symbol) -%}
+<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="{{ url_for('static', filename='icons.svg') }}#{{ symbol }}"/></svg>
+{%- endmacro %}
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>客房預訂｜山嵐旅宿 Aura Villa</title>
+  <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script defer src="{{ url_for('static', filename='booking.js') }}"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="山嵐旅宿首頁">
+        <img src="{{ url_for('static', filename='mark.svg') }}" alt="" width="50" height="50">
+        <span>山嵐旅宿<small>AURA VILLA</small></span>
+      </a>
+      <nav aria-label="頁面導覽">
+        <a href="#reserve">預訂客房</a>
+        <a href="#bookings">訂房紀錄</a>
+        <span class="mode"><i></i>{{ '本機示範' if demo else '教學示範' }}</span>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section id="reserve" aria-labelledby="reserve-title">
+      <div class="scene">
+        <div class="wrap heading">
+          <div class="eyebrow">RESERVATIONS</div>
+          <h1 id="reserve-title">客房預訂</h1>
+          <p>每筆<span class="detail">可預訂一間客房，</span>最多連住 30 晚。<br class="mobile">請使用虛構姓名與電話。</p>
+        </div>
+      </div>
+      <div class="wrap">
+        <form method="post" action="{{ url_for('book') }}" class="panel" id="booking">
+          <input type="hidden" name="csrf" value="{{ session.csrf }}">
+          <div class="fields">
+            <label><span>{{ icon('calendar') }}入住日期</span>
+              <input name="check_in" type="date" required min="{{ today }}" value="{{ values.check_in }}">
+            </label>
+            <label><span>{{ icon('calendar') }}退房日期</span>
+              <input name="check_out" type="date" required min="{{ today }}" value="{{ values.check_out }}">
+            </label>
+            <label class="room"><span>{{ icon('bed') }}客房</span>
+              <select name="room" required>
+                <option value="">請選擇客房</option>
+                {% for key, room in rooms.items() %}
+                <option value="{{ key }}" data-name="{{ key }}　{{ room }}"
+                  {% if key in busy %}disabled{% elif key == values.get('room') %}selected{% endif %}>{{ key }}　{{ room }}{{ '（已預訂）' if key in busy }}</option>
+                {% endfor %}
+              </select>
+              {{ icon('down') }}
+            </label>
+            <label><span>{{ icon('guest') }}訂房人</span>
+              <input name="name" type="text" autocomplete="off" maxlength="40" required
+                     placeholder="請輸入姓名" value="{{ values.get('name', '') }}">
+            </label>
+            <label><span>{{ icon('phone') }}聯絡電話</span>
+              <input name="phone" type="tel" autocomplete="off" maxlength="24" required
+                     placeholder="0000-000-000" value="{{ values.get('phone', '') }}">
+            </label>
+            <button type="submit">確認訂房 {{ icon('arrow') }}</button>
+          </div>
+          {% if error %}<p class="notice error" role="alert" tabindex="-1">{{ icon('alert') }}{{ error }}</p>{% endif %}
+          <p id="hint" class="notice" aria-live="polite" hidden></p>
+        </form>
+      </div>
+    </section>
+    <section class="wrap history" id="bookings" aria-labelledby="history-title">
+      {% for message in get_flashed_messages() %}
+      <div class="notice success" role="status">{{ icon('check') }} {{ message }}</div>
+      {% endfor %}
+      <div class="toolbar">
+        <div class="title"><h2 id="history-title">訂房紀錄</h2><span>共 {{ count }} 筆</span></div>
+        <div class="tabs" aria-label="依住房狀態篩選" role="group">
+          {% for key, label in filters.items() %}
+          <a href="{{ url_for('index', status=key, _anchor='bookings') }}"
+             {% if key == selected %}aria-current="true"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="records">
+        <table aria-label="訂房紀錄">
+          <thead><tr>
+            <th scope="col">訂單編號</th><th scope="col">訂房人</th>
+            <th scope="col">客房</th><th scope="col">入住日期</th>
+            <th scope="col">退房日期</th><th scope="col">晚數</th><th scope="col">狀態</th>
+          </tr></thead>
+          <tbody>
+          {% for order in orders %}
+            <tr>
+              <td class="number">#{{ '%04d'|format(order.number) }}</td>
+              <td class="guest">{{ order.name }}</td>
+              <td class="rooms">
+                {% for key in order.rooms %}
+                <div><span class="room-id">{{ key }}</span>{{ rooms.get(key, '') }}</div>
+                {% else %}未指定{% endfor %}
+              </td>
+              {% for when in (order.arrival, order.departure) %}
+              <td class="date {{ 'in' if loop.first else 'out' }}">
+                <time datetime="{{ when }}">{{ when.strftime('%Y/%m/%d') }}</time>
+                <span>週{{ week[when.weekday()] }}</span>
+              </td>
+              {% endfor %}
+              <td class="nights">{{ order.nights }} 晚</td>
+              <td class="status"><span class="badge {{ order.state }}"><i></i>{{ filters[order.state] }}</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="7" class="empty">目前沒有{{ '符合條件的' if selected != 'all' }}訂房紀錄。</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if pages > 1 %}
+        <div class="pages">
+          {% if page > 1 %}<a href="{{ url_for('index', status=selected, page=page-1, _anchor='bookings') }}">上一頁</a>{% endif %}
+          <span>第 {{ page }} / {{ pages }} 頁</span>
+          {% if page < pages %}<a href="{{ url_for('index', status=selected, page=page+1, _anchor='bookings') }}">下一頁</a>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>AURA VILLA</span><span>{{ icon('calendar') }} {{ today.strftime('%Y/%m/%d') }}　星期{{ week[today.weekday()] }} · 台北時間</span></footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.git
+.env*
+.venv
+.local
+venv
+**/__pycache__
+*.log
+*.zip
+*.sql
+!schema.sql
+docs
+tests

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>暫時無法連線｜山嵐旅宿</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <main class="wrap offline">
+    <img src="{{ url_for('static', filename='mark.svg') }}" width="70" height="70" alt="山嵐旅宿">
+    <h1>暫時無法讀取訂房資料</h1>
+    <p>請稍後重新整理，先確認訂房紀錄，再決定是否重新送出。</p>
+    <a href="{{ url_for('index') }}">重新載入首頁</a>
+  </main>
+</body>
+</html>
